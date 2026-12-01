@@ -1,11 +1,11 @@
 # English narration for the how-to video, with a voice built into Windows (offline, no cost):
-#   powershell -ExecutionPolicy Bypass -File scripts/make-voice-en.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts/make-voice-en.ps1 [-Dir docs/demo/voice-phone-sim]
 # Reads docs/demo/voice-howto-en/lines.txt (one line per caption step of scripts/record-howto.mjs)
 # and writes step-NN.mp3 next to it (ffmpeg converts the WAV).
-param([string]$Voice = 'Microsoft David Desktop', [int]$Rate = 0)
+param([string]$Voice = 'Microsoft David Desktop', [int]$Rate = 0, [string]$Dir = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Speech
-$dir = Join-Path $PSScriptRoot '..\docs\demo\voice-howto-en'
+$dir = if ($Dir) { (Resolve-Path $Dir).Path } else { Join-Path $PSScriptRoot '..\docs\demo\voice-howto-en' }
 $lines = Get-Content (Join-Path $dir 'lines.txt') -Encoding UTF8 | Where-Object { $_.Trim() }
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $s.SelectVoice($Voice)

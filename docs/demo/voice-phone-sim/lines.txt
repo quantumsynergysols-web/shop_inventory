@@ -1,0 +1,13 @@
+This is a simulation of Shop ERP on a phone. It shows, step by step, how a photo of a bill becomes stock.
+The shop owner opens the app link on the phone, and logs in with the phone number and password.
+The home screen shows today's stock value, purchases, sales and profit. To enter a supplier's bill, tap Purchase.
+Take a photo of the bill with the camera, or choose one from the gallery. Keep the page flat, in good light. Then tap Read the bill.
+The A.I. reads every line of the bill: the item, the quantity and the rate. In this simulation, a recorded reading is used.
+Each line is shown with its own piece of the photo, so it is easy to check. The app also warns that line five may have been missed.
+Tap the photo to open it full screen, and zoom in to read small writing.
+Now add the missed line. Search for the product, then type the quantity and the rate.
+The lines now add up to the bill total. Tap Save purchase, and the stock goes up straight away.
+If A.I. reading is not set up yet, the photo still uploads, but no lines are read. The app says why, and the lines can be typed in by hand, next to the photo.
+To turn A.I. reading on, the owner opens A.I. settings, chooses Gemini or OpenAI, adds the key, and gives permission once.
+On the shop computer, the Windows app keeps all the data on that P.C. Phones on the same Wi-Fi open the same app, so bills can be photographed at the counter.
+Shop ERP, by Quantum Synergy Solutions. Thank you for watching.
