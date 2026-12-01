@@ -181,3 +181,23 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 table.t td, table.t th { padding: 6px 4px; border-top: 1px solid var(--line); text-align: start; }
 table.t .n { text-align: end; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Review: no lines read (empty bill), and the full-screen photo viewer */
+.empty-bill { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: var(--warn-soft); color: var(--fg); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.empty-bill h2 { margin: 0; font-size: 17px; color: var(--warn); }
+.empty-bill p { margin: 0; font-size: 14px; line-height: 1.7; }
+.empty-bill .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.empty-bill .acts .cta { flex: 1 1 130px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.photo-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo-btn .hint { position: absolute; bottom: 8px; inset-inline-end: 8px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 13px; }
+.photo-btn .hint .i { width: 16px; height: 16px; }
+.viewer { position: fixed; inset: 0; z-index: 40; background: #05070f; display: flex; flex-direction: column; }
+.viewer-bar { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; background: rgba(5, 7, 15, 0.92); color: #fff; }
+.viewer-bar .ib { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+.viewer-bar .ib:disabled { opacity: 0.4; }
+.viewer-z { min-width: 48px; text-align: center; font-size: 13px; color: #c9d0f5; }
+.viewer-pages { display: flex; gap: 6px; }
+.viewer-pages button { min-width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: none; color: #fff; }
+.viewer-pages button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }
+.viewer-box { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; display: flex; align-items: flex-start; justify-content: flex-start; }
+.viewer-box img { display: block; margin: auto; user-select: none; }

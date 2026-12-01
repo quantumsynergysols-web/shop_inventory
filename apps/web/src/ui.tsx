@@ -20,6 +20,7 @@ const P: Record<string, string> = {
   print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
@@ -200,6 +201,64 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
         {children}
       </div>
     </>
+  );
+}
+
+/**
+ * Full-screen bill photo (FR-REV-03: the photo stays available while checking lines). Zoom with the
+ * buttons or a double tap, then drag/scroll around; on phones this is easier than pinching the page.
+ */
+export function PhotoViewer({ urls, start = 0, onClose }: { urls: string[]; start?: number; onClose: () => void }) {
+  const { t } = useT();
+  const [i, setI] = useState(start);
+  const [zoom, setZoom] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      removeEventListener('keydown', k);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  /** Changes the zoom and keeps the point under (cx, cy), or the middle, in place. */
+  const zoomTo = (z: number, cx?: number, cy?: number) => {
+    const el = box.current;
+    const next = Math.min(4, Math.max(1, z));
+    if (!el) return setZoom(next);
+    const r = el.getBoundingClientRect();
+    const px = (cx ?? r.left + r.width / 2) - r.left;
+    const py = (cy ?? r.top + r.height / 2) - r.top;
+    const fx = (el.scrollLeft + px) / el.scrollWidth;
+    const fy = (el.scrollTop + py) / el.scrollHeight;
+    setZoom(next);
+    requestAnimationFrame(() => {
+      el.scrollLeft = fx * el.scrollWidth - px;
+      el.scrollTop = fy * el.scrollHeight - py;
+    });
+  };
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={t.viewPhoto} dir="ltr">
+      <div className="viewer-bar">
+        <button className="ib" aria-label={t.close} onClick={onClose}><Icon name="close" /></button>
+        {urls.length > 1 && (
+          <span className="viewer-pages">
+            {urls.map((_, p) => (
+              <button key={p} aria-pressed={p === i} onClick={() => { setI(p); setZoom(1); }}>{p + 1}</button>
+            ))}
+          </span>
+        )}
+        <span className="grow" />
+        <button className="ib" aria-label={t.zoomOut} disabled={zoom <= 1} onClick={() => zoomTo(zoom - 0.75)}><Icon name="minus" /></button>
+        <span className="n viewer-z">{Math.round(zoom * 100)}%</span>
+        <button className="ib" aria-label={t.zoomIn} disabled={zoom >= 4} onClick={() => zoomTo(zoom + 0.75)}><Icon name="plus" /></button>
+      </div>
+      <div className="viewer-box" ref={box} onDoubleClick={(e) => zoomTo(zoom > 1 ? 1 : 2.5, e.clientX, e.clientY)}>
+        <img src={urls[i]} alt={`${t.page} ${i + 1}`} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} draggable={false} />
+      </div>
+    </div>
   );
 }
 

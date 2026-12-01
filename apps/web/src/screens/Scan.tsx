@@ -3,7 +3,7 @@ import { enqueue, isNetworkError, toForm, type QueuedScan } from '../offline-que
 import { ApiError, blobUrl, get, newKey, post, put, request } from '../api';
 import { qty, rs, toPaisa } from '../format';
 import { useT } from '../i18n';
-import { AuthImg, ErrorBox, Icon, Loading, PayModes, Top, go, useApp, useLoad } from '../ui';
+import { AuthImg, ErrorBox, Icon, Loading, PayModes, PhotoViewer, Top, go, useApp, useLoad } from '../ui';
 import { LineSheet, type EditLine } from './LineSheet';
 import { PartyPicker, type PartyLite } from './PartyPicker';
 
@@ -190,8 +190,9 @@ function toEdit(l: any): EditLine {
 
 function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
   const { t } = useT();
-  const { toast } = useApp();
+  const { toast, me } = useApp();
   const kind: 'SALE' | 'PURCHASE' = scan.type;
+  const [viewer, setViewer] = useState<number | null>(null);
   const [tab, setTab] = useState<'all' | 'need'>('all');
   const [editing, setEditing] = useState<{ index: number | null; line: EditLine } | null>(null);
   const [party, setParty] = useState<PartyLite | null>(null);
@@ -260,6 +261,25 @@ function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
     }
   }
 
+  const empty = scan.lines.length === 0;
+  const owner = me.role === 'OWNER';
+  // Why nothing was read, and what to do next (the old one-line banner was easy to miss on a phone)
+  const emptyWhy = scan.flags.includes('AI_NO_CONSENT')
+    ? owner ? t.emptyNoConsentOwner : t.aiNoConsent
+    : scan.flags.includes('AI_QUOTA_REACHED')
+      ? t.aiQuota
+      : scan.flags.includes('AI_KEY_UNREADABLE')
+        ? t.aiKeyBad
+        : scan.aiReads
+          ? t.emptyAiNothing
+          : owner ? t.emptyAiOffOwner : t.emptyAiOff;
+  const addLine = () => setEditing({ index: null, line: { rawName: '', qtyMilli: null, unit: null, ratePaisa: null, product: null, page: 1 } });
+  async function retake() {
+    // nothing was read, so the empty draft is dropped without asking
+    await post(`/scans/${scan.id}/discard`).catch(() => {});
+    go(`/scan/new?type=${kind}`);
+  }
+
   const blockers = scan.blockingCount + (kind === 'PURCHASE' && !party ? 1 : 0);
   const credit = kind === 'SALE' && receivedPaisa < net;
   const paperOk = scan.readTotalPaisa != null && (Math.abs(scan.readTotalPaisa - total) <= 100 || Math.abs(scan.readTotalPaisa - net) <= 100);
@@ -268,7 +288,20 @@ function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
     <>
       <Top title={t.review} backTo="/home" right={<button className="ib" aria-label={t.discard} onClick={async () => { if (confirm_(t.discardQ)) { await post(`/scans/${scan.id}/discard`); go('/home'); } }}><Icon name="trash" /></button>} />
       <main className="body" style={{ paddingBottom: 170 }}>
-        {!scan.aiReads && (
+        {empty ? (
+          <section className="empty-bill" role="status">
+            <h2>{t.emptyTitle}</h2>
+            <p>{emptyWhy}</p>
+            <div className="acts">
+              <button className="cta" onClick={addLine}><Icon name="plus" /> {t.typeLines}</button>
+              {owner && (scan.flags.includes('AI_NOT_CONFIGURED') || scan.flags.includes('AI_NO_CONSENT') || scan.flags.includes('AI_KEY_UNREADABLE')) ? (
+                <button className="cta sec" onClick={() => go('/ai')}><Icon name="gear" /> {t.openAi}</button>
+              ) : (
+                <button className="cta sec" onClick={retake}><Icon name="camera" /> {t.retake}</button>
+              )}
+            </div>
+          </section>
+        ) : !scan.aiReads && (
           <div className="banner info">
             {scan.flags.includes('AI_NO_CONSENT') ? t.aiNoConsent : scan.flags.includes('AI_QUOTA_REACHED') ? t.aiQuota : scan.flags.includes('AI_KEY_UNREADABLE') ? t.aiKeyBad : scan.lines.length ? t.demoMode : scan.flags.includes('AI_NOT_CONFIGURED') ? t.aiNotConfigured : t.manualMode}
           </div>
@@ -280,7 +313,13 @@ function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
         <PartyPicker kind={kind} value={party} onChange={setParty} suggested={scan.suggestedParty} />
 
         <button className="link" onClick={() => setShowPhoto((x) => !x)} style={{ textAlign: 'start' }}>{showPhoto ? '▾' : '▸'} {t.page} ({scan.pageCount})</button>
-        {showPhoto && Object.entries(pageUrls).map(([p, u]) => <img key={p} src={u} alt={`${t.page} ${p}`} className="photo" />)}
+        {showPhoto &&
+          Object.entries(pageUrls).map(([p, u], i) => (
+            <button key={p} type="button" className="photo-btn" aria-label={t.viewPhoto} onClick={() => setViewer(i)}>
+              <img src={u} alt={`${t.page} ${p}`} className="photo" />
+              <span className="hint"><Icon name="search" /> {t.viewPhoto}</span>
+            </button>
+          ))}
 
         <div className="chips" role="group">
           <button aria-pressed={tab === 'all'} onClick={() => setTab('all')}>{t.tabAll} <span className="n">{scan.lines.length}</span></button>
@@ -322,7 +361,7 @@ function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
             );
           })}
         </div>
-        <button className="cta sec" onClick={() => setEditing({ index: null, line: { rawName: '', qtyMilli: null, unit: null, ratePaisa: null, product: null, page: 1 } })}><Icon name="plus" /> {t.addLine}</button>
+        <button className="cta sec" onClick={addLine}><Icon name="plus" /> {t.addLine}</button>
 
         <div className="card total">
           <span>{t.sumLines}</span><span className="n">{rs(total)}</span>
@@ -344,9 +383,10 @@ function Review({ scan, onChange }: { scan: any; onChange: (s: any) => void }) {
         </div>
       </main>
       <div className="dock">
-        <div className="note">{blockers ? t.needN(blockers) : `✓ ${t.ready}`}</div>
+        <div className="note">{empty ? t.addLinesFirst : blockers ? t.needN(blockers) : `✓ ${t.ready}`}</div>
         <button className="cta" disabled={blockers > 0 || busy || scan.lines.length === 0 || (credit && !party)} onClick={confirm}>{busy ? '…' : kind === 'PURCHASE' ? t.confirmIn : t.confirmOut}</button>
       </div>
+      {viewer != null && Object.keys(pageUrls).length > 0 && <PhotoViewer urls={Object.values(pageUrls)} start={viewer} onClose={() => setViewer(null)} />}
       {editing && (
         <LineSheet
           kind={kind}
