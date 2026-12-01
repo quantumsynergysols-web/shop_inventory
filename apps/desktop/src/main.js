@@ -182,16 +182,27 @@ async function startServer(db, cfg) {
       app.quit();
     }
   });
-  for (let i = 0; i < 120; i++) {
+  // The first start after installing can take a few minutes: Windows Defender scans every file the
+  // server loads. Wait up to 4 minutes, and tell the user after 20 s so the app is not closed.
+  const started = Date.now();
+  let told = false;
+  while (Date.now() - started < 240_000) {
     try {
       const r = await fetch(`http://127.0.0.1:${apiPort}/api/health`);
-      if (r.ok && (await r.json()).db === 'up') return;
+      if (r.ok && (await r.json()).db === 'up') {
+        log(`app server ready after ${Math.round((Date.now() - started) / 1000)} s`);
+        return;
+      }
     } catch {
       /* not up yet */
     }
+    if (!told && Date.now() - started > 20_000) {
+      told = true;
+      splashNote('The first start takes a few minutes. Please wait…<br>پہلی بار چند منٹ لگتے ہیں، انتظار کریں…');
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error('The app did not start within 60 seconds');
+  throw new Error('The app did not start within 4 minutes');
 }
 
 function lanAddresses() {
@@ -234,8 +245,14 @@ function showSplash() {
   splash = new BrowserWindow({ width: 420, height: 260, frame: false, resizable: false, show: true, backgroundColor: '#070b1f', webPreferences: { sandbox: true } });
   const html = `<!doctype html><meta charset="utf-8"><body style="margin:0;height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 10% 0%,#16205a,#070b1f 60%);color:#eef1ff;font-family:Segoe UI,system-ui,sans-serif">
   <div style="text-align:center"><div style="width:54px;height:54px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#4f6bff,#8b5cf6);box-shadow:0 10px 30px rgba(79,107,255,.5)"></div>
-  <div style="font-size:20px;font-weight:700">${PRODUCT}</div><div style="margin-top:8px;color:#aab3d6;font-size:13px">Starting… / شروع ہو رہا ہے…</div></div></body>`;
+  <div style="font-size:20px;font-weight:700">${PRODUCT}</div><div id="note" style="margin-top:8px;color:#aab3d6;font-size:13px;line-height:1.7">Starting… / شروع ہو رہا ہے…</div></div></body>`;
   splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+}
+
+/** Changes the line under the name on the splash screen (fixed text from this file only). */
+function splashNote(html) {
+  if (!splash || splash.isDestroyed()) return;
+  splash.webContents.executeJavaScript(`document.getElementById('note').innerHTML = ${JSON.stringify(html)}`).catch(() => {});
 }
 
 async function start() {

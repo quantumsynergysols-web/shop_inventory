@@ -22,7 +22,7 @@ Try it without installing: `npm start --workspace @erp/desktop` (uses the `Shop 
 
 1. Run `Shop ERP Setup <version>.exe`. The installer is not code-signed yet, so Windows SmartScreen may
    say "Windows protected your PC": click **More info → Run anyway**.
-2. First start (about a minute, later starts about 10 s): the **first-time setup** screen asks for
+2. First start (the first one or two can take a few minutes while Windows checks the new files; the start screen says so; later starts about 10 s): the **first-time setup** screen asks for
    the shop name and the owner's phone and password. It works only on that PC and only once.
 3. Allow **Shop ERP** through Windows Firewall on **private networks** when Windows asks; that lets
    phones on the shop's Wi-Fi open the app (Help → Connect a phone shows the address, for example
